@@ -43,6 +43,7 @@ import org.eclipse.jetty.util.URIUtil;
 import org.eclipse.jetty.util.UrlEncoded;
 import org.eclipse.jetty.util.log.Log;
 import org.eclipse.jetty.util.log.Logger;
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 
 /* ------------------------------------------------------------ */
@@ -601,7 +602,8 @@ public abstract class Resource implements ResourceFactory, Closeable
             
             // URIUtil.encodePath(buf,path);
             buf.append("\">");
-            buf.append(deTag(ls[i]));
+            String name = item.getFileName();
+            buf.append(deTag(name != null ? name : ls[i]));
             buf.append("&nbsp;");
             buf.append("</A></TD><TD ALIGN=right>");
             buf.append(item.length());
@@ -613,6 +615,40 @@ public abstract class Resource implements ResourceFactory, Closeable
         buf.append("</BODY></HTML>\n");
         
         return buf.toString();
+    }
+    /**
+     * Get the raw (decoded if possible) filename for this Resource -- the last path segment only.
+     * Backport of the CVE-2019-10246 fix (upstream ca77bd38): the directory listing must show
+     * only the basename, never the full (possibly absolute) resource path.
+     * @return the decoded basename, or null if it cannot be determined
+     */
+    private String getFileName()
+    {
+        try
+        {
+            File file = getFile();
+            if (file != null)
+                return file.getName();
+        }
+        catch (Throwable ignore)
+        {
+        }
+
+        try
+        {
+            String rawName = getName(); // long name e.g. "/foo/bar/xxx"
+            int idx = rawName.lastIndexOf('/');
+            if (idx == rawName.length() - 1)
+                idx = rawName.lastIndexOf('/', idx - 1);
+
+            String encodedFileName = (idx >= 0) ? rawName.substring(idx + 1) : rawName;
+            return UrlEncoded.decodeString(encodedFileName, 0, encodedFileName.length(), UTF_8);
+        }
+        catch (Throwable ignore)
+        {
+        }
+
+        return null;
     }
     
     /**

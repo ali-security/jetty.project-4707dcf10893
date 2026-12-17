@@ -364,7 +364,7 @@ public class HttpInput extends ServletInputStream implements Runnable
     protected Content nextContent() throws IOException
     {
         Content content = nextNonSentinelContent();
-        if (content == null && !isFinished())
+        if (content == null && !isFinished() && !isError())
         {
             produceContent();
             content = nextNonSentinelContent();
@@ -602,6 +602,8 @@ public class HttpInput extends ServletInputStream implements Runnable
             {
                 Throwable failure = isError() ? _state.getError() : new EOFException("Content after EOF");
                 content.failed(failure);
+                if (_content == content)
+                    _content = null;
                 return false;
             }
             else

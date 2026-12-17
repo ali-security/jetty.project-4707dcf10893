@@ -579,7 +579,7 @@ public abstract class Resource implements ResourceFactory, Closeable
         if (parent)
         {
             buf.append("<TR><TD><A HREF=\"");
-            buf.append(URIUtil.addEncodedPaths(base,"../"));
+            buf.append(URIUtil.addEncodedPaths(hrefEncodeURI(base),"../"));
             buf.append("\">Parent Directory</A></TD><TD></TD><TD></TD></TR>\n");
         }
         
